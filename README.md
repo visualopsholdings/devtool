@@ -25,3 +25,16 @@ You will get back the JSON from devrunner.
 ../devtool cmd
 ```
 
+## depends on
+
+### Dict
+
+https://github.com/visualopsholdings/dict
+
+### Dates
+
+https://github.com/visualopsholdings/dates
+
+## Is used with
+
+https://github.com/visualopsholdings/devrunner
