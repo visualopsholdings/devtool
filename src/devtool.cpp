@@ -14,6 +14,7 @@
 #include "log.hpp"
 #include "stringutils.hpp"
 #include "dict.hpp"
+#include "expect.hpp"
 
 #include <boost/program_options.hpp> 
 #include <boost/log/trivial.hpp>
@@ -85,49 +86,54 @@ int main(int argc, char *argv[]) {
   req.connect("tcp://127.0.0.1:" + to_string(reqPort));
 	L_INFO("Connect to ZMQ as Local REQ on " << reqPort);
   
-  auto commands = vm["commands"].as<std::vector<std::string>>();
-  
-  auto i = commands.begin();
   DictO cmd;
-  if (*i == "help") {
-    cmd = dictO({
-      { "list", true }
-    });
-  }
-  else {
-    cmd = dictO({
-      { "name", *i }
-    });
-    i++;
-    DictO args;
-    while (i != commands.end()) {
-      string name, val;
-      StringUtils::splitString(*i, '=', &name, &val);
-      args[name] = val;
-      i++;
-    }
-    if (!args.empty()) {
-      cmd["args"] = args;
-    }
-  }
-  if (!home.empty()) {
-    cmd["home"] = home;
-  }
-  
-  L_DEBUG("sending " << Dict::toString(cmd, true));
-  
-  // convert to a string.
-  string m = Dict::toString(cmd, false, ".json");
-
-  // send JSON out.
-  zmq::message_t msg(m.length());
-  memcpy(msg.data(), m.c_str(), m.length());
-#if CPPZMQ_VERSION == ZMQ_MAKE_VERSION(4, 3, 1)
-  req.send(msg);
-#else
-  req.send(msg, zmq::send_flags::none);
-#endif
+  {
+    auto commands = vm["commands"].as<std::vector<std::string>>();
     
+    auto i = commands.begin();
+    if (*i == "help") {
+      cmd = dictO({
+        { "list", true }
+      });
+    }
+    else {
+      cmd = dictO({
+        { "name", *i }
+      });
+      i++;
+      DictO args;
+      while (i != commands.end()) {
+        string name, val;
+        StringUtils::splitString(*i, '=', &name, &val);
+        args[name] = val;
+        i++;
+      }
+      if (!args.empty()) {
+        cmd["args"] = args;
+      }
+    }
+    if (!home.empty()) {
+      cmd["home"] = home;
+    }
+  }
+    
+  L_DEBUG("sending " << Dict::toString(cmd, true));
+  {  
+    // convert to a string.
+    string m = Dict::toString(cmd, false, ".json");
+  
+    // send JSON out.
+    zmq::message_t msg(m.length());
+    memcpy(msg.data(), m.c_str(), m.length());
+#if CPPZMQ_VERSION == ZMQ_MAKE_VERSION(4, 3, 1)
+    req.send(msg);
+#else
+    req.send(msg, zmq::send_flags::none);
+#endif
+  }
+     
+  auto start = chrono::system_clock::now();
+
   zmq::message_t reply;
   try {
 #if CPPZMQ_VERSION == ZMQ_MAKE_VERSION(4, 3, 1)
@@ -135,19 +141,78 @@ int main(int argc, char *argv[]) {
 #else
     auto res = req.recv(reply, zmq::recv_flags::none);
 #endif
-    // convert to JSON
-    string r((const char *)reply.data(), reply.size());
-  
-    auto doc = Dict::getObject(Dict::parseString(r));
-    if (!doc) {
-      L_ERROR("could not parse body to JSON object.");
-      return 1;
-    }
-    L_INFO(Dict::toString(*doc, true));
   }
   catch (zmq::error_t &e) {
-    L_WARNING("got exc with _sub recv " << e.what() << "(" << e.num() << ")");
+    cerr << "zmq::error_t " << e.what() << "(" << e.num() << ")" << endl;
+    return 1;
   }
+  
+  // convert to JSON
+  string r((const char *)reply.data(), reply.size());
+
+  auto doc = Dict::getObject(Dict::parseString(r));
+  if (!doc) {
+    cerr << "could not parse body to JSON object." << endl;
+    return 1;
+  }
+  L_DEBUG(Dict::toString(*doc, true));
+  
+  auto error = Dict::getString(*doc, "error");
+  if (error) {
+    cerr << *error << endl;
+    return 1;
+  }
+  
+  auto msg = Dict::getString(*doc, "msg");
+  if (msg) {
+    cout << *msg << endl;
+    return 0;
+  }
+  
+  auto commands = Dict::getVector(*doc, "commands");
+  if (commands) {
+    for_each(commands->begin(), commands->end(), [](auto e) {
+      auto name = Dict::getStringG(e, "name");
+      if (!name) {
+        L_ERROR("command not an object");
+        L_DEBUG(Dict::toString(e));
+        return;
+      }
+      cout << *name << endl;
+      auto description = Dict::getStringG(e, "description");
+      if (description) {
+        cout << "  " << *description << endl;
+      }
+    });
+    return 0;
+  }
+  
+  auto ex = Dict::getNum(*doc, "exit");
+  auto sout = Dict::getString(*doc, "stdout");
+  auto serr = Dict::getString(*doc, "stderr");
+  if (!ex || !sout || !serr) {
+    cerr << "unknown devrunner result" << endl;
+    L_ERROR(Dict::toString(*doc));
+    return 1;
+  }
+  // translate the reply into something nice for
+  // things like LM Studio
+  // Exit code: 0
+  // Wall time: 0.1 seconds
+  // stdout:
+  // Saved working directory and index state WIP on main: a40adbd Add static function.
+
+  cout << "Exit code: "  << *ex << endl;
+
+  auto ms = chrono::duration_cast<chrono::milliseconds>(
+            chrono::system_clock::now() - start).count();
+  cout << "Wall time: "  << std::fixed << std::setprecision(1) << 
+    (std::ceil((ms / 1000.0) * 10.0) / 10.0) << " seconds" << endl;
+  cout << "stdout:" << endl;
+  cout << *sout << endl;
+  cout << endl;
+  cout << "stderr:" << endl;
+  cout << *serr << endl;
   
   return 0;
  
