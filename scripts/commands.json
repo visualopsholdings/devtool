@@ -13,6 +13,14 @@
   ],
   "commands": [
     {
+      "name": "showfiles",
+      "command": {
+        "bash": {
+          "string": "ls"
+        }
+      }
+    },
+    {
       "name": "hello",
       "command": {
         "bash": {
@@ -34,6 +42,14 @@
               ]
             }
           }
+        }
+      }
+    },
+    {
+      "name": "badhello",
+      "command": {
+        "bash": {
+          "string": "Que?" 
         }
       }
     }

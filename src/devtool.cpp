@@ -34,12 +34,14 @@ int main(int argc, char *argv[]) {
 
   string logLevel;
   int reqPort;
+  string home;
   
   po::options_description desc("Allowed options");
   desc.add_options()
     ("reqPort", po::value<int>(&reqPort)->default_value(4008), "Port, normally 4008.")
     ("logLevel", po::value<string>(&logLevel)->default_value("info"), "Logging level [trace, debug, warn, info].")
     ("commands", po::value<std::vector<std::string> >(), "commands")
+    ("home", po::value<string>(&home)->default_value(""), "The home folder for the command")
     ("help", "produce help message")
     ;
   po::positional_options_description p;
@@ -96,7 +98,23 @@ int main(int argc, char *argv[]) {
     cmd = dictO({
       { "name", *i }
     });
+    i++;
+    DictO args;
+    while (i != commands.end()) {
+      string name, val;
+      StringUtils::splitString(*i, '=', &name, &val);
+      args[name] = val;
+      i++;
+    }
+    if (!args.empty()) {
+      cmd["args"] = args;
+    }
   }
+  if (!home.empty()) {
+    cmd["home"] = home;
+  }
+  
+  L_DEBUG("sending " << Dict::toString(cmd, true));
   
   // convert to a string.
   string m = Dict::toString(cmd, false, ".json");

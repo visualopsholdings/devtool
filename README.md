@@ -16,13 +16,27 @@ You will get back the JSON from devrunner.
 ### get a list of all commands
 
 ```
-../devtool help
+./devtool help
 ```
 
 ### exeecute a single command.
 
 ```
-../devtool cmd
+./devtool cmd
+```
+
+If the command has arguments, then just follow them after the command like this:
+
+```
+./devtool cmd msg="World"
+```
+
+You can find an example of the syntax for the command file in script/commands.json.
+
+If you want to execute the command in a particular folder, then you can use:
+
+```
+./devtool --home=~/Dev showfiles"
 ```
 
 ## depends on
