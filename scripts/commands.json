@@ -1,0 +1,41 @@
+{
+  "library": [
+    {
+      "name": "echo",
+      "result": {
+        "stringcat": [
+          { "string": "echo \"" },
+          { "arg": "str" },
+          { "string": "\"" }
+        ]
+      }
+    }
+  ],
+  "commands": [
+    {
+      "name": "hello",
+      "command": {
+        "bash": {
+          "echo": { 
+            "str": "Hello World" 
+          }
+        }
+      }
+    },
+    {
+      "name": "hellowithargs",
+      "command": {
+        "bash": {
+          "echo": {
+            "str": { 
+              "stringcat": [
+                "Hello ",
+                { "arg": "msg"  }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "msvc-1451",
+      "displayName": "MSVC 14.51 (VS 2026)",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "toolset": "version=14.51",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "msvc-1451-debug",
+      "configurePreset": "msvc-1451",
+      "configuration": "Debug",
+      "jobs":  4
+    },
+    {
+      "name": "msvc-1451-release",
+      "configurePreset": "msvc-1451",
+      "configuration": "Release",
+      "jobs": 4
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "msvc-1451-debug",
+      "configurePreset": "msvc-1451",
+      "configuration": "Debug",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}
